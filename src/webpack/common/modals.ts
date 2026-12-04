@@ -20,7 +20,6 @@ import type * as t from "@velocity-types";
 import { filters, findByCodeLazy, findComponentByCodeLazy, mapMangledModuleLazy, proxyLazyWebpack } from "@webpack";
 
 export const Modal: t.Modal = findByCodeLazy("leadingLayout:", "actions:", ".message");
-export const ConfirmModal: t.ConfirmModal = findByCodeLazy("actionBarInput:", '"critical"', '"secondary');
 
 // Modal key: "Media Viewer Modal"
 export const openMediaModal: (props: t.MediaModalProps) => void = findByCodeLazy("hasMediaOptions", "shouldHideMediaOptions");

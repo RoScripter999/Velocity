@@ -20,11 +20,12 @@ import "./styles.css";
 
 import { findGroupChildrenByChildId, type NavContextMenuPatchCallback } from "@api/ContextMenu";
 import { definePluginSettings } from "@api/Settings";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType } from "@utils/types";
 import type { ButtonVariant, Channel } from "@velocity-types";
 import { findComponentByCodeLazy } from "@webpack";
-import { ConfirmModal, Menu, openModal, showToast, UserStore } from "@webpack/common";
+import { Menu, openModal, showToast, UserStore } from "@webpack/common";
 import type { ComponentType, ReactNode } from "react";
 
 import { openGhostModal } from "./ghostModal";

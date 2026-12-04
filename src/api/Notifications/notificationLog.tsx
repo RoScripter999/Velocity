@@ -18,13 +18,14 @@
 
 import * as DataStore from "@api/DataStore";
 import { Settings } from "@api/Settings";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Paragraph } from "@components/Paragraph";
 import { openNotificationSettingsModal } from "@components/settings/tabs/velocity/NotificationSettings";
 import { classNameFactory } from "@utils/css";
 import { isObjectEmpty } from "@utils/misc";
 import { useAwaiter } from "@utils/react";
 import type { ModalPropsRender } from "@velocity-types";
-import { ConfirmModal, ListScrollerThin, Modal, openModal, Timestamp, useEffect, useReducer, useState } from "@webpack/common";
+import { ListScrollerThin, Modal, openModal, Timestamp, useEffect, useReducer, useState } from "@webpack/common";
 import type { DispatchWithoutAction } from "react";
 
 import NotificationComponent from "./NotificationComponent";

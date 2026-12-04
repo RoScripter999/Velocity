@@ -21,10 +21,10 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import ShowHiddenChannelsPlugin from "@plugins/showHiddenChannels";
 import { classNameFactory } from "@utils/css";
 import { classes } from "@utils/misc";
+import { areArraysTheSame, areStatesTheSame } from "@utils/react";
 import type { Channel } from "@velocity-types";
 import { findCssClassesLazy } from "@webpack";
-import { ChannelActions, ChannelRouter, ChannelStore, Icons, Parser, PermissionsBits, PermissionStore, showToast, Text, Tooltip, useMemo, UserStore, UserSummaryItem, useStateFromStores, VoiceStateStore } from "@webpack/common";
-import type { MouseEvent } from "react";
+import { ChannelActions, ChannelRouter, ChannelStore, Icons, Parser, PermissionsBits, PermissionStore, showToast, Text, Tooltip, UserStore, UserSummaryItem, useStateFromStores, VoiceStateStore } from "@webpack/common";
 
 const cl = classNameFactory("vc-uvs-");
 
@@ -36,11 +36,13 @@ interface VoiceChannelTooltipProps {
 }
 
 function VoiceChannelTooltip({ channel, isLocked }: VoiceChannelTooltipProps) {
-    const voiceStates = useStateFromStores([VoiceStateStore], () => VoiceStateStore.getVoiceStatesForChannel(channel.id));
-
-    const users = useMemo(
-        () => Object.values(voiceStates).map(voiceState => UserStore.getUser(voiceState.userId)).filter(user => user != null),
-        [voiceStates]
+    const users = useStateFromStores(
+        [VoiceStateStore, UserStore],
+        () => Object.values(VoiceStateStore.getVoiceStatesForChannel(channel.id))
+            .map(voiceState => UserStore.getUser(voiceState.userId))
+            .filter(user => user != null),
+        [channel.id],
+        areArraysTheSame
     );
 
     const Icon = isLocked ? Icons.VoiceLockIcon : Icons.VoiceNormalIcon;
@@ -72,15 +74,19 @@ export interface VoiceChannelIndicatorProps {
 const clickTimers = new Map<string, any>();
 
 export const VoiceChannelIndicator = ErrorBoundary.wrap(({ userId, isProfile, isMessage, isActionButton, shouldHighlight }: VoiceChannelIndicatorProps) => {
-    const channelId = useStateFromStores([VoiceStateStore], () => VoiceStateStore.getVoiceStateForUser(userId)?.channelId);
-
-    const { isMuted, isDeaf } = useStateFromStores([VoiceStateStore], () => {
-        const voiceState = VoiceStateStore.getVoiceStateForUser(userId);
-        return {
-            isMuted: voiceState?.mute || voiceState?.selfMute || false,
-            isDeaf: voiceState?.deaf || voiceState?.selfDeaf || false
-        };
-    });
+    const { channelId, isMuted, isDeaf } = useStateFromStores(
+        [VoiceStateStore],
+        () => {
+            const voiceState = VoiceStateStore.getVoiceStateForUser(userId);
+            return {
+                channelId: voiceState?.channelId,
+                isMuted: voiceState?.mute || voiceState?.selfMute || false,
+                isDeaf: voiceState?.deaf || voiceState?.selfDeaf || false
+            };
+        },
+        [userId],
+        areStatesTheSame
+    );
 
     const channel = channelId == null ? undefined : ChannelStore.getChannel(channelId);
     if (channel == null) return null;
@@ -90,7 +96,7 @@ export const VoiceChannelIndicator = ErrorBoundary.wrap(({ userId, isProfile, is
 
     const isLocked = !isDM && (!PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel) || !PermissionStore.can(PermissionsBits.CONNECT, channel));
 
-    function onClick(e: MouseEvent) {
+    function onClick(e: React.MouseEvent) {
         e.preventDefault();
         e.stopPropagation();
 

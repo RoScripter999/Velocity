@@ -1,6 +1,6 @@
 /*
  * Velocity, a modification for Discord's desktop app
- * Copyright (c) 2025 RoScripter999 and contributors
+ * Copyright (c) 2026 RoScripter999 and contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,62 +16,71 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { get, set } from "@api/DataStore";
+import "./styles.css";
+
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs } from "@utils/constants";
+import { classNameFactory } from "@utils/css";
 import { useTimer } from "@utils/react";
-import { formatDurationVerbose } from "@utils/text";
+import { formatDuration } from "@utils/text";
 import definePlugin, { OptionType } from "@utils/types";
-import { SelectedChannelStore, showToast, useEffect, useRef, UserStore, useState } from "@webpack/common";
+import type { Channel, User } from "@velocity-types";
+import { Text, useStateFromStores, VoiceStateStore } from "@webpack/common";
 
 import alignedChatInputFix from "./alignedChatInputFix.css?managed";
+
+const cl = classNameFactory("vc-callTimer-");
 
 const settings = definePluginSettings({
     format: {
         type: OptionType.SELECT,
         description: "The timer format. This can be any valid moment.js format",
         options: [
-            { label: "30d 23:00:42s", value: "regular", default: true },
-            { label: "30d 23h 00m 42s", value: "stopwatch" }
-        ]
-    },
-    saveTimer: {
-        type: OptionType.BOOLEAN,
-        description: "Save timer progress across sessions",
-        default: false,
-        onChange(newValue: boolean) {
-            if (!SelectedChannelStore.getVoiceChannelId?.()) return;
-            showToast({
-                text: newValue
-                    ? "Rejoin the call for timer saving to take effect"
-                    : "Timer saving disabled",
-                duration: 5000, position: "top"
+            {
+                label: "30d 23:00:42",
+                value: "stopwatch",
+                default: true
+            },
+            {
+                label: "30d 23h 00m 42s",
+                value: "human"
             }
-            );
-        }
+        ] as const
+    },
+    showInHoverCard: {
+        type: OptionType.BOOLEAN,
+        description: "Show how long a user has been connected when hovering over them in a voice channel",
+        default: true,
+        restartNeeded: true
     }
 });
 
-const timerData = new Map<string, number>();
-
-async function loadTimerData(userId: string) {
-    const saved = await get<Map<string, number>>(`CallTimer_${userId}`);
-    if (saved) for (const [k, v] of saved) timerData.set(k, v);
+function useConnectedAt(channelId: string, userId?: string) {
+    const connectedAt = useStateFromStores(
+        [VoiceStateStore],
+        () => VoiceStateStore.getVoiceStateForChannel(channelId, userId)?.connectedAt,
+        [channelId, userId]
+    );
+    return connectedAt ? connectedAt * 1000 : null;
 }
 
-async function saveTimerData(userId: string) {
-    await set(`CallTimer_${userId}`, timerData);
+function ElapsedTime({ channelId, connectedAt }: { channelId: string; connectedAt: number | null; }) {
+    const time = useTimer({ deps: [channelId] });
+    const elapsed = connectedAt === null ? time : Math.max(0, Date.now() - connectedAt);
+    return formatDuration(elapsed, settings.store.format === "human");
 }
 
 export default definePlugin({
     name: "CallTimer",
-    description: "Adds a timer to voice calls",
+    description: "Adds a timer to vcs",
     tags: ["Voice", "Utility"],
-    authors: [Devs.Ven, Devs.RoScripter999],
+    authors: [Devs.Ven],
+    managedStyle: alignedChatInputFix,
     settings,
 
-    managedStyle: alignedChatInputFix,
+    startTime: 0,
+    interval: void 0 as NodeJS.Timeout | undefined,
 
     patches: [
         {
@@ -80,48 +89,47 @@ export default definePlugin({
                 match: /("RTCConnectionMenu".{0,300}?lineClamp:1,children:)(\i)(?=,|}\))/,
                 replace: "$1[$2,$self.renderTimer({ channelId: this?.props?.channel?.id })]"
             }
+        },
+        // Show timer in VC member hover card
+        {
+            find: '"VoiceUserActivities"',
+            predicate: () => settings.store.showInHoverCard,
+            replacement: [
+                {
+                    // Show the hover card even when the user has no activities.
+                    // if (useEffect(...), !hasHoverActions) return null; return React.createElement(HoverCard)
+                    match: /!\i(?=\)return null;.{0,200}?stream:\i,streamActivity:)/,
+                    replace: "false"
+                },
+                // Insert the hover timer into the children array of the hover card.
+                {
+                    match: /children:\[(?=.{0,50}?{stream:\i,streamActivity:)/,
+                    replace: "$&$self.renderHoverTimer(arguments[0]),"
+                }
+            ]
         }
     ],
 
-    renderTimer({ channelId }: { channelId: string; }) {
-        return <ErrorBoundary noop>
-            <this.Timer channelId={channelId} />
-        </ErrorBoundary>;
-    },
+    renderHoverTimer: ErrorBoundary.wrap(({ channel, user }: { channel: Channel; user: User; }) => {
+        const connectedAt = useConnectedAt(channel.id, user.id);
+        if (connectedAt === null) {
+            return null;
+        }
 
-    Timer({ channelId }: { channelId: string; }) {
-        const [baseTime, setBaseTime] = useState(0);
-        const userId = UserStore.getCurrentUser()?.id;
-        const totalTimeRef = useRef(0);
+        return (
+            <Text className={cl("timer")}>
+                In voice for <ElapsedTime channelId={channel.id} connectedAt={connectedAt} />
+            </Text>
+        );
+    }, { noop: true }),
 
-        useEffect(() => {
-            if (!settings.store.saveTimer || !userId) return;
-            loadTimerData(userId).then(() => {
-                const saved = timerData.get(channelId) ?? 0;
-                if (saved > 0) setBaseTime(saved);
-            });
-        }, [channelId, userId]);
+    renderTimer: ErrorBoundary.wrap(({ channelId }: { channelId: string; }) => {
+        const connectedAt = useConnectedAt(channelId);
 
-        const time = useTimer({ deps: [channelId] });
-        totalTimeRef.current = time + baseTime;
-
-        useEffect(() => {
-            if (!settings.store.saveTimer || !userId) return;
-
-            const interval = setInterval(() => {
-                timerData.set(channelId, totalTimeRef.current);
-                saveTimerData(userId);
-            }, 5000);
-
-            return () => {
-                clearInterval(interval);
-                timerData.set(channelId, totalTimeRef.current);
-                saveTimerData(userId);
-            };
-        }, [userId, channelId]);
-
-        return <p style={{ margin: 0, fontFamily: "var(--font-code)" }}>
-            {formatDurationVerbose(Math.floor(totalTimeRef.current / 1000), "seconds", true, settings.store.format as "regular" | "stopwatch")}
-        </p>;
-    }
+        return (
+            <Text className={cl("timer")}>
+                <ElapsedTime channelId={channelId} connectedAt={connectedAt} />
+            </Text>
+        );
+    }, { noop: true })
 });

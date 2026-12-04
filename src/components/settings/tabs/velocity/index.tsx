@@ -19,6 +19,7 @@
 import { Badge } from "@api/Badges";
 import { openNotificationLogModal } from "@api/Notifications/notificationLog";
 import { useSettings } from "@api/Settings";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Flex } from "@components/Flex";
 import { BrokenHeart, GithubIcon, VelocityIcon } from "@components/Icons";
 import { Margins } from "@components/margins";
@@ -40,7 +41,7 @@ import { shouldShowContributorBadge } from "@utils/misc";
 import { relaunch } from "@utils/native";
 import { useCleanupEffect } from "@utils/react";
 import type { SelectOption } from "@velocity-types";
-import { Buttons, ConfirmModal, Forms, GuildMemberStore, Icons, InlineNotice, openModal, Parser, Select, Text, useRef, UserStore } from "@webpack/common";
+import { Buttons, Forms, GuildMemberStore, Icons, InlineNotice, openModal, Parser, Select, Text, useRef, UserStore } from "@webpack/common";
 import type { ComponentType } from "react";
 
 import { MacOSVibrancySettings } from "./MacVibrancySettings";

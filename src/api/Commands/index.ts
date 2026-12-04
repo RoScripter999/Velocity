@@ -78,6 +78,11 @@ export const _handleCommand = function (cmd: VelocityCommand, args: CommandArgum
         });
     };
 
+    // Return null to cancel the send, otherwise it will send the original /command as normal message
+    if (cmd.inputType === ApplicationCommandInputType.BUILT_IN_TEXT) {
+        return null;
+    }
+
     // For subcommands, options are nested inside args[0].options so yea...
     const effectiveArgs = args[0]?.options ?? args;
 

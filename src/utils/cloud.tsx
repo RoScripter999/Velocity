@@ -20,7 +20,8 @@ import { requestCspOverride } from "@api/Csp";
 import * as DataStore from "@api/DataStore";
 import { showNotification } from "@api/Notifications";
 import { Settings } from "@api/Settings";
-import { ConfirmModal, OAuth2AuthorizeModal, openModal, UserStore } from "@webpack/common";
+import { ConfirmModal } from "@components/ConfirmModal";
+import { OAuth2AuthorizeModal, openModal, UserStore } from "@webpack/common";
 
 import { Logger } from "./Logger";
 import { relaunch } from "./native";

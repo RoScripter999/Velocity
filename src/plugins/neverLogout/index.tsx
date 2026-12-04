@@ -19,6 +19,7 @@
 import "./styles.css";
 
 import { definePluginSettings } from "@api/Settings";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Flex } from "@components/Flex";
 import { Paragraph } from "@components/Paragraph";
 import { SectionHeader } from "@components/settings";
@@ -29,7 +30,7 @@ import { useForceUpdater } from "@utils/react";
 import definePlugin, { OptionType } from "@utils/types";
 import type { ButtonsProps, ModalPropsRender, SidebarItemNode } from "@velocity-types";
 import { findByPropsLazy } from "@webpack";
-import { Avatar, Buttons, ConfirmModal, Icons, IconUtils, LayoutType, Modal, openModal, TextInput, useEffect, UserStore, useState } from "@webpack/common";
+import { Avatar, Buttons, Icons, IconUtils, LayoutType, Modal, openModal, TextInput, useEffect, UserStore, useState } from "@webpack/common";
 
 import { autoLogin, getSavedTokens, loginToken, removeUser, saveToken } from "./utils";
 

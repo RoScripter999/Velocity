@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Flex } from "@components/Flex";
 import { Margins } from "@components/margins";
 import { type Decoration, getPresets, type Preset } from "@plugins/decor/lib/api";
@@ -33,7 +34,7 @@ import SectionedGridList from "@plugins/decor/ui/components/SectionedGridList";
 import { copyWithToast, openInviteModal } from "@utils/discord";
 import { Queue } from "@utils/Queue";
 import type { ModalPropsRender, User } from "@velocity-types";
-import { Buttons, closeAllModals, ConfirmModal, FluxDispatcher, Forms, GuildStore, Modal, NavigationRouter, openModal, Parser, Text, Tooltip, useEffect, UserStore, UserSummaryItem, UserUtils, useState } from "@webpack/common";
+import { Buttons, closeAllModals, FluxDispatcher, Forms, GuildStore, Modal, NavigationRouter, openModal, Parser, Text, Tooltip, useEffect, UserStore, UserSummaryItem, UserUtils, useState } from "@webpack/common";
 
 import { openCreateDecorationModal } from "./CreateDecorationModal";
 import { openGuidelinesModal } from "./GuidelinesModal";

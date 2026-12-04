@@ -62,10 +62,7 @@ export const CspPolicies: PolicyMap = {
     "cdn.discordapp.com": ImageAndCssSrc, // Discord CDN, used by Velocity and some themes to load media
     "discord.com": ImageSrc, // Discord, used by Velocity and some themes to load images/svg
     "media.discordapp.net": ImageSrc, // Discord media CDN, possible alternative to Discord CDN
-
-    // CDNs used for some things by Velocity.
-    // FIXME: we really should not be using CDNs anymore
-    "cdnjs.cloudflare.com": ImageScriptsAndCssSrc,
+    // FIXME: Bundle the Shiki assets and QuickCSS editor currently loaded from jsDelivr.
     "cdn.jsdelivr.net": ImageScriptsAndCssSrc,
 
     // Function Specific

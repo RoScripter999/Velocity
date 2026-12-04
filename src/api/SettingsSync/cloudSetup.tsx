@@ -20,9 +20,10 @@ import { requestCspOverride } from "@api/Csp";
 import * as DataStore from "@api/DataStore";
 import { showNotification } from "@api/Notifications";
 import { Settings } from "@api/Settings";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Logger } from "@utils/Logger";
 import { relaunch } from "@utils/native";
-import { ConfirmModal, OAuth2AuthorizeModal, openModal, UserStore } from "@webpack/common";
+import { OAuth2AuthorizeModal, openModal, UserStore } from "@webpack/common";
 
 export const logger = new Logger("SettingsSync:CloudSetup", "#39b7e0");
 

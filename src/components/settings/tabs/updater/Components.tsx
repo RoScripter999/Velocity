@@ -18,6 +18,7 @@
 
 import { updateLastSeenHash } from "@api/Changelog";
 import { Card } from "@components/Card";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { ErrorCard } from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
 import { Link } from "@components/Link";
@@ -28,7 +29,7 @@ import { classNameFactory } from "@utils/css";
 import { pluralise } from "@utils/misc";
 import { relaunch } from "@utils/native";
 import { changes, checkForUpdates, update, updateError } from "@utils/updater";
-import { Buttons, ConfirmModal, Forms, Icons, LoadingIndicator, openModal, showToast, Text, useState } from "@webpack/common";
+import { Buttons, Forms, Icons, LoadingIndicator, openModal, showToast, Text, useState } from "@webpack/common";
 import type { Dispatch, SetStateAction } from "react";
 
 import { SectionHeader } from "../SectionHeader";

@@ -24,6 +24,7 @@ import { addMessageDecoration, removeMessageDecoration } from "@api/MessageDecor
 import { definePluginSettings } from "@api/Settings";
 import { Icon } from "@components/Icons";
 import { Devs } from "@utils/constants";
+import { areStatesTheSame } from "@utils/react";
 import definePlugin, { type IconComponent, OptionType } from "@utils/types";
 import type { ClientStatusMap, Platform, Status, User } from "@velocity-types";
 import { filters, mapMangledModuleLazy } from "@webpack";
@@ -121,7 +122,9 @@ const PlatformIcon = ({ platform, status, small }: { platform: Platform, status:
 
 function getOwnStatus(): ClientStatusMap {
     const sessions = SessionsStore.getSessions();
-    if (typeof sessions !== "object") return {};
+    if (!sessions || typeof sessions !== "object") {
+        return {};
+    }
 
     const sortedSessions = Object.values(sessions).sort(({ status: a }, { status: b }) => {
         if (a === b) return 0;
@@ -195,12 +198,12 @@ function renderPlatformIndicators(user: User, small: boolean) {
 }
 
 function CurrentUserPlatformIndicators({ small }: { small: boolean; }) {
-    const statusMap = useStateFromStores([SessionsStore], getOwnStatus);
-    return statusMap ? <PlatformIndicators statusMap={statusMap} small={small} /> : null;
+    const statusMap = useStateFromStores([SessionsStore], getOwnStatus, [], areStatesTheSame);
+    return <PlatformIndicators statusMap={statusMap} small={small} />;
 }
 
 function OtherUserPlatformIndicators({ user, small = false }: { user: User; small?: boolean; }) {
-    const statusMap = useStateFromStores([PresenceStore], () => PresenceStore.getClientStatus(user.id));
+    const statusMap = useStateFromStores([PresenceStore], () => PresenceStore.getClientStatus(user.id), [user.id]);
     return statusMap ? <PlatformIndicators statusMap={statusMap} small={small} /> : null;
 }
 

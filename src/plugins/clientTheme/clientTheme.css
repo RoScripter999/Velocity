@@ -3,12 +3,6 @@
     flex-direction: column;
 }
 
-.vc-clientTheme-labels {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-}
-
 .vc-clientTheme-container [class^="swatch"] {
     border: thin solid var(--input-border-default, var(--input-border)) !important;
 }

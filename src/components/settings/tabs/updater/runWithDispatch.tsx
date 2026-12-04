@@ -16,9 +16,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { ConfirmModal } from "@components/ConfirmModal";
 import { ErrorCard } from "@components/ErrorBoundary";
 import { UpdateLogger } from "@utils/updater";
-import { ConfirmModal, openModal, Parser } from "@webpack/common";
+import { openModal, Parser } from "@webpack/common";
 
 function getErrorMessage(e: any) {
     // FIX: handle API / fetch / GitHub errors FIRST

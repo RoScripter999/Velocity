@@ -21,6 +21,7 @@ import "./PluginModal.css";
 import { generateId } from "@api/Commands";
 import { hasAnyVisibleSettings, isSettingHidden } from "@api/PluginManager";
 import { useSettings } from "@api/Settings";
+import { ConfirmModal } from "@components/ConfirmModal";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { GithubIcon } from "@components/Icons";
 import { Margins } from "@components/margins";
@@ -36,7 +37,7 @@ import { useForceUpdater } from "@utils/react";
 import { humanFriendlyJoin } from "@utils/text";
 import { OptionType, type Plugin } from "@utils/types";
 import type { ModalPropsRender, User } from "@velocity-types";
-import { Avatar, Clickable, ConfirmModal, FluxDispatcher, Forms, Icons, LoadingIndicator, Modal, openModal, TagGroup, Text, Tooltip, useEffect, useMemo, UserStore, UserUtils, useState } from "@webpack/common";
+import { Avatar, Clickable, FluxDispatcher, Forms, Icons, LoadingIndicator, Modal, openModal, TagGroup, Text, Tooltip, useEffect, useMemo, UserStore, UserUtils, useState } from "@webpack/common";
 import type { Constructor, SetRequired } from "type-fest";
 
 import { PluginMeta } from "~plugins";

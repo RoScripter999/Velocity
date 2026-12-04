@@ -16,8 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { ConfirmModal } from "@components/ConfirmModal";
 import { copyToClipboard } from "@utils/misc";
-import { ConfirmModal, ContextMenuApi, Icons, Menu, openModal, UserStore } from "@webpack/common";
+import { ContextMenuApi, Icons, Menu, openModal, UserStore } from "@webpack/common";
 
 import type { Decoration } from "../../lib/api";
 import { useCurrentUserDecorationsStore } from "../../lib/stores/CurrentUserDecorationsStore";

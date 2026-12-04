@@ -20,6 +20,7 @@ import { isPluginEnabled, pluginRequiresRestart, plugins, startDependenciesRecur
 import { definePluginSettings, Settings, SettingsStore } from "@api/Settings";
 import { getUserSettingLazy } from "@api/UserSettings";
 import { Card } from "@components/Card";
+import { ConfirmModal } from "@components/ConfirmModal";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
 import { PluginsIcon } from "@components/Icons";
@@ -40,7 +41,7 @@ import definePlugin from "@utils/types";
 import { checkForUpdates, isOutdated, update } from "@utils/updater";
 import type { Channel, Message, ModalPropsRender } from "@velocity-types";
 import { CloudUploadPlatform, MessageFlags } from "@velocity-types/enums";
-import { Buttons, ChannelStore, CloudUploader, ConfirmModal, Constants, GuildMemberStore, Icons, MessageStore, Modal, openModal, Parser, PermissionsBits, PermissionStore, RelationshipStore, RestAPI, SelectedChannelStore, showToast, SnowflakeUtils, Text, Tooltip, useEffect, UserStore } from "@webpack/common";
+import { Buttons, ChannelStore, CloudUploader, Constants, GuildMemberStore, Icons, MessageStore, Modal, openModal, Parser, PermissionsBits, PermissionStore, RelationshipStore, RestAPI, SelectedChannelStore, showToast, SnowflakeUtils, Text, Tooltip, useEffect, UserStore } from "@webpack/common";
 import type { JSX } from "react";
 
 import gitHash from "~git-hash";

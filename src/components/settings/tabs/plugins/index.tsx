@@ -22,6 +22,7 @@ import * as DataStore from "@api/DataStore";
 import { isPluginEnabled } from "@api/PluginManager";
 import { Settings, useSettings } from "@api/Settings";
 import { Card } from "@components/Card";
+import { ConfirmModal } from "@components/ConfirmModal";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { HeadingTertiary } from "@components/Heading";
 import { Link } from "@components/Link";
@@ -36,7 +37,7 @@ import { Logger } from "@utils/Logger";
 import { classes, isPluginDev } from "@utils/misc";
 import { useAwaiter, useCleanupEffect, useIntersection } from "@utils/react";
 import { type PluginTag, PluginTags } from "@utils/types";
-import { Buttons, ConfirmModal, Field, Forms, Icons, InlineNotice, LoadingIndicator, openModal, Parser, SearchableSelect, SearchBar, Select, Text, useCallback, useDeferredValue, useEffect, useMemo, useRef, UserStore, useState } from "@webpack/common";
+import { Buttons, Field, Forms, Icons, InlineNotice, LoadingIndicator, openModal, Parser, SearchableSelect, SearchBar, Select, Text, useCallback, useDeferredValue, useEffect, useMemo, useRef, UserStore, useState } from "@webpack/common";
 
 import Plugins, { ExcludedPlugins, PluginMeta } from "~plugins";
 

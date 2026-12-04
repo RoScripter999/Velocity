@@ -16,18 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs } from "@utils/constants";
-import { getIntlMessage } from "@utils/discord";
-import { classes } from "@utils/misc";
 import definePlugin, { type PluginNative } from "@utils/types";
-import { findComponentByCodeLazy, findCssClassesLazy } from "@webpack";
-import { Clickable, Icons } from "@webpack/common";
+import type { MouseEvent } from "react";
 
 const Native = VelocityNative.pluginHelpers.DirectFileDownload as PluginNative<typeof import("./native")>;
-
-const AttachmentButton = findComponentByCodeLazy("__unsupportedReactNodeAsText", "caretConfig");
-const ButtonWrapperClasses = findCssClassesLazy("hoverButton", "hoverButtonGroup");
 
 function saveAttachment(downloadURL: string) {
     Native.saveAttachment(downloadURL).catch(() => VelocityNative.native.openExternal(downloadURL));
@@ -40,31 +33,29 @@ export default definePlugin({
 
     patches: [
         {
-            find: '},"download"));',
+            find: "#{intl::DOWNLOAD}),focusProps:",
             replacement: {
-                match: /(\i&&!\i&&\i\.push\()\(0(.*?)},"download"\)\);/,
-                replace: "$1$self.renderDownloadButton(arguments[0]));"
+                match: /\i\.\i\.getDefaultLinkInterceptor\((\i)\)/,
+                replace: "event=>$self.handleDownload(event,$1)"
             }
         },
         {
             find: '"plaintext-preview-overflow-menu"',
             replacement: {
-                match: /(,action:\(\)=>{)\i\.current\?\.click\(\),\i\(\)}/,
-                replace: "$1$self.saveAttachment(arguments[0].url)}"
+                match: /(id:"download",.{0,150}?action:\(\)=>{)(?:\i\.isPlatformEmbedded\?\i\(\):)?\i\.current\?\.click\(\)(?=,\i\(\)})/,
+                replace: "$1$self.saveAttachment(arguments[0].url)"
             }
         }
     ],
 
     saveAttachment,
 
-    renderDownloadButton: ErrorBoundary.wrap(({ downloadURL }) => (
-        <AttachmentButton text={getIntlMessage("DOWNLOAD")}>
-            <Clickable
-                className={classes(ButtonWrapperClasses.hoverButton)}
-                onClick={() => saveAttachment(downloadURL)}
-            >
-                <Icons.DownloadIcon size="refresh_sm" />
-            </Clickable>
-        </AttachmentButton>
-    ), { noop: true })
+    handleDownload(event: MouseEvent, downloadURL: string) {
+        if (event.defaultPrevented) {
+            return;
+        }
+
+        event.preventDefault();
+        saveAttachment(downloadURL);
+    }
 });

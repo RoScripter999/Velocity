@@ -18,8 +18,11 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { Card } from "@components/Card";
+import { Flex } from "@components/Flex";
+import { Heading } from "@components/Heading";
 import { Link } from "@components/Link";
-import { SectionHeader } from "@components/settings";
+import { Margins } from "@components/margins";
+import { Paragraph } from "@components/Paragraph";
 import { Devs } from "@utils/constants";
 import definePlugin, { OptionType } from "@utils/types";
 import type { Activity, ActivityAssets, ActivityButton } from "@velocity-types";
@@ -99,7 +102,7 @@ export const settings = definePluginSettings({
     },
     apiKey: {
         displayName: "API Key",
-        description: "Last.fm API key. Not required but highly recommended to avoid rate limiting with our shared key",
+        description: "Last.fm API key. A Last.fm Pro account is required",
         type: OptionType.STRING
     },
     username: {
@@ -236,17 +239,17 @@ export default definePlugin({
 
         return (
             <Card>
-                <SectionHeader tag="h3" title="How to get an API key" description={
-                    <>
-                        An API key is required to fetch your current track. To get one, you can
-                        visit <Link href="https://www.last.fm/api/account/create">this page</Link> and
-                        fill in the following information: <br /> <br />
+                <Flex flexDirection="column" gap="0.5em">
+                    <Heading tag="h4">About Last.FM API keys</Heading>
+                    <Paragraph>An API key is required to use the Last.FM integration. To get an API key, you need a Last.fm Pro account ($5/month). If you have one, make an API key and enter it into the settings.</Paragraph>
+                    <Paragraph>For people without Pro, Vencord tries to use Api keys from public sources. But this may be less reliable than your own key.</Paragraph>
+                </Flex>
 
-                        Application name: Discord Rich Presence <br />
-                        Application description: (personal use) <br /> <br />
-
-                        And copy the API key (not the shared secret!)</>
-                } />
+                <Flex flexDirection="column" gap="0.5em" className={Margins.top20}>
+                    <Heading>How to create an API key</Heading>
+                    <Paragraph>Set <strong>Application name</strong> and <strong>Application description</strong> to anything and leave the rest blank.</Paragraph>
+                    <Link href="https://www.last.fm/api/account/create">Create API Key</Link>
+                </Flex>
             </Card>
         );
     },

@@ -17,10 +17,11 @@
 */
 
 import { findGroupChildrenByChildId, type NavContextMenuPatchCallback } from "@api/ContextMenu";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Devs } from "@utils/constants";
 import definePlugin from "@utils/types";
 import type { Channel } from "@velocity-types";
-import { ChannelActions, ChannelStore, ConfirmModal, Menu, openModal, PermissionsBits, PermissionStore, showToast, UserStore, VoiceStateStore } from "@webpack/common";
+import { ChannelActions, ChannelStore, Menu, openModal, PermissionsBits, PermissionStore, showToast, UserStore, VoiceStateStore } from "@webpack/common";
 
 interface VoiceStateChangeEvent {
     userId: string;

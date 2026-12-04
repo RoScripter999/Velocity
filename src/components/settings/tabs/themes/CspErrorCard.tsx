@@ -18,6 +18,7 @@
 
 import { requestCspOverride } from "@api/Csp";
 import { Settings } from "@api/Settings";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { ErrorCard } from "@components/ErrorBoundary";
 import { Link } from "@components/Link";
 import { Margins } from "@components/margins";
@@ -28,7 +29,7 @@ import { getIntlMessage } from "@utils/discord";
 import { classes } from "@utils/misc";
 import { relaunch } from "@utils/native";
 import { useForceUpdater } from "@utils/react";
-import { Buttons, ConfirmModal, Forms, openModal } from "@webpack/common";
+import { Buttons, Forms, openModal } from "@webpack/common";
 
 export function CspErrorCard() {
     if (IS_WEB) return null;

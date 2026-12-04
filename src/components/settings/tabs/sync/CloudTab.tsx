@@ -19,6 +19,7 @@
 import { useSettings } from "@api/Settings";
 import { authorizeCloud, deauthorizeCloud } from "@api/SettingsSync/cloudSetup";
 import { deleteCloudSettings, eraseAllCloudData, getCloudSettings, putCloudSettings } from "@api/SettingsSync/cloudSync";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Flex } from "@components/Flex";
 import { CloudUploadIcon } from "@components/Icons";
 import { Margins } from "@components/margins";
@@ -26,7 +27,7 @@ import { Paragraph } from "@components/Paragraph";
 import { SettingsTab } from "@components/settings/tabs/SectionSettings";
 import { Switch } from "@components/Switch";
 import { localStorage } from "@utils/localStorage";
-import { Buttons, ConfirmModal, Field, Forms, Icons, openModal, Select, TextInput, Tooltip, useState } from "@webpack/common";
+import { Buttons, Field, Forms, Icons, openModal, Select, TextInput, Tooltip, useState } from "@webpack/common";
 
 function validateUrl(url: string) {
     try {

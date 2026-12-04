@@ -17,8 +17,9 @@
 */
 
 import { ChatBarButton, type ChatBarButtonFactory } from "@api/ChatButtons";
+import { ConfirmModal } from "@components/ConfirmModal";
 import type { ModalPropsRender } from "@velocity-types";
-import { ConfirmModal, Icons, openModal, Tooltip, useEffect, useState } from "@webpack/common";
+import { Icons, openModal, Tooltip, useEffect, useState } from "@webpack/common";
 
 import { settings } from "./settings";
 import { TranslateModal } from "./TranslateModal";

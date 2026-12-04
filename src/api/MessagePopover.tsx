@@ -18,14 +18,11 @@
 
 import ErrorBoundary from "@components/ErrorBoundary";
 import { getOrderedNames } from "@components/settings/tabs/plugins/UIElements";
-import { Logger } from "@utils/Logger";
 import type { IconComponent } from "@utils/types";
 import type { IconProps, Message } from "@velocity-types";
 import type { ComponentType, HTMLProps, ReactElement } from "react";
 
 import { useSettings } from "./Settings";
-
-const logger = new Logger("MessagePopover");
 
 export interface MessagePopoverButtonItem extends HTMLProps<HTMLDivElement> {
     key?: string,
@@ -41,6 +38,12 @@ export interface MessagePopoverButtonItem extends HTMLProps<HTMLDivElement> {
     onTooltipHide?: () => void,
     separator?: boolean,
     tooltipText?: ReactElement,
+}
+
+interface PopoverProps {
+    Component: ComponentType<MessagePopoverButtonItem>;
+    message: Message;
+    render: MessagePopoverButtonFactory;
 }
 
 export type MessagePopoverButtonFactory = (message: Message) => MessagePopoverButtonItem | null;
@@ -73,6 +76,11 @@ export function removeMessagePopoverButton(identifier: string) {
     MessagePopoverButtonMap.delete(identifier);
 }
 
+function PopoverButton({ Component, message, render }: PopoverProps) {
+    const item = render(message);
+    return item && <Component {...item} />;
+}
+
 function VelocityPopoverButtons(props: { Component: ComponentType<MessagePopoverButtonItem>, message: Message; }) {
     const { Component, message } = props;
 
@@ -84,24 +92,13 @@ function VelocityPopoverButtons(props: { Component: ComponentType<MessagePopover
         if (!data) return null;
 
         const required = data.required ?? false;
-
-        // required buttons must ignore disabled state from settings.
         if (messagePopoverButtons[key]?.enabled === false && !required) return null;
 
-        try {
-            // FIXME: this should use proper React to ensure hooks work
-            const item = data.render(message);
-            if (!item) return null;
-
-            return (
-                <ErrorBoundary noop key={key}>
-                    <Component {...item} />
-                </ErrorBoundary>
-            );
-        } catch (err) {
-            logger.error(`[${key}]`, err);
-            return null;
-        }
+        return (
+            <ErrorBoundary key={key} noop message={`Failed to render message popover button ${key}`}>
+                <PopoverButton Component={Component} message={message} render={data.render} />
+            </ErrorBoundary>
+        );
     });
 
     return <>{elements}</>;

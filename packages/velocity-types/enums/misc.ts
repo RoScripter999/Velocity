@@ -13,6 +13,13 @@ export const enum DraftType {
     ForwardContextMessage = 6
 }
 
+
+export const enum InviteTargetType {
+    STREAM = 1,
+    EMBEDDED_APPLICATION = 2,
+    ROLE_SUBSCRIPTIONS_PURCHASE = 3,
+}
+
 export const enum ParticipantType {
     STREAM = 0,
     HIDDEN_STREAM = 1,

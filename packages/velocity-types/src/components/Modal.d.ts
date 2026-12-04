@@ -104,6 +104,13 @@ export interface ModalProps extends PropsWithChildren<ModalPropsRender> {
     };
 }
 
+export interface ModalCheckboxProps {
+    /** @default "Don't show again" */
+    label?: string;
+    checked: boolean;
+    onChange(checked: boolean): void;
+}
+
 /** Wrapper around Modal */
 export interface ConfirmModalProps extends ModalProps {
     /** Variant for the confirm button, defaults to critical */
@@ -122,12 +129,7 @@ export interface ConfirmModalProps extends ModalProps {
     onCancel?(): void;
     onCloseCallback?(): void;
     /** Checkbox that shows before the action buttons */
-    checkboxProps?: {
-        /** @default "Don't show again" */
-        label?: string;
-        checked: boolean;
-        onChange(checked: boolean): void;
-    };
+    checkboxProps?: ModalCheckboxProps;
 
 }
 
@@ -287,5 +289,6 @@ export interface ModalAPI {
 
 export type Modal = ComponentType<ModalProps>;
 export type ConfirmModal = ComponentType<ConfirmModalProps>;
+export type ModalCheckbox = ComponentType<ModalCheckboxProps>;
 export type LayerModal = ComponentType<LayerModalProps>;
 export type MultiStepModal = ComponentType<MultiStepModalProps>;

@@ -20,13 +20,14 @@ import "./styles.css";
 
 import { findGroupChildrenByChildId, type NavContextMenuPatchCallback } from "@api/ContextMenu";
 import { definePluginSettings, migratePluginSettings } from "@api/Settings";
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Devs } from "@utils/constants";
 import { Logger } from "@utils/Logger";
 import { removeFromArray } from "@utils/misc";
 import definePlugin, { OptionType } from "@utils/types";
 import type { CustomEmoji, Guild, GuildSticker, Message, StickerItem } from "@velocity-types";
 import { EmojiIntention, StickerFormatType, StickerType } from "@velocity-types/enums";
-import { ConfirmModal, Constants, EmojiStore, GuildStore, Icons, Menu, openModal, PermissionsBits, PermissionStore, React, RestAPI, SelectedGuildStore, SettingsActionCreators, showToast, StickersPersistedStore, StickersStore } from "@webpack/common";
+import { Constants, EmojiStore, GuildStore, Icons, Menu, openModal, PermissionsBits, PermissionStore, React, RestAPI, SelectedGuildStore, SettingsActionCreators, showToast, StickersPersistedStore, StickersStore } from "@webpack/common";
 
 import { buildCloneEmojiItem, editEmoji, EmojiURLRegex, openEmojiUploadModal, resolveEmojiName } from "./emojis";
 import { buildCloneStickerItem, buildStickerLinkItems, editSticker } from "./stickers";

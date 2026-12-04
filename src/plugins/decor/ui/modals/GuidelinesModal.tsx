@@ -16,11 +16,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { ConfirmModal } from "@components/ConfirmModal";
 import { Link } from "@components/Link";
 import { settings } from "@plugins/decor/settings";
 import { DecorationModalClasses, requireAvatarDecorationModal } from "@plugins/decor/ui";
 import type { ModalPropsRender } from "@velocity-types";
-import { ConfirmModal, openModal, Text } from "@webpack/common";
+import { openModal, Text } from "@webpack/common";
 
 import { openCreateDecorationModal } from "./CreateDecorationModal";
 

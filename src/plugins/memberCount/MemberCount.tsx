@@ -30,16 +30,17 @@ export function MemberCount({ isTooltip, tooltipGuildId }: { isTooltip?: true; t
     const includeVoice = voiceActivity && !isTooltip;
 
     const currentChannel = useStateFromStores(
-        [SelectedChannelStore],
+        [SelectedChannelStore, ChannelStore],
         () => isTooltip ? undefined : getCurrentChannel(),
-        [],
+        [isTooltip],
         (a, b) => a?.id === b?.id
     );
 
     const guildId = tooltipGuildId ?? currentChannel?.guild_id;
+    const channelId = currentChannel?.id!;
 
     const voiceActivityCount = useStateFromStores(
-        [VoiceStateStore],
+        [VoiceStateStore, ChannelStore, PermissionStore],
         () => {
             if (!includeVoice || !guildId) return 0;
 
@@ -54,17 +55,20 @@ export function MemberCount({ isTooltip, tooltipGuildId }: { isTooltip?: true; t
                     return channel && PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel);
                 })
                 .length;
-        }
+        },
+        [includeVoice, guildId]
     );
 
     const totalCount = useStateFromStores(
         [GuildMemberCountStore],
-        () => guildId ? GuildMemberCountStore.getMemberCount(guildId) : null
+        () => guildId ? GuildMemberCountStore.getMemberCount(guildId) : null,
+        [guildId]
     );
 
     let onlineCount = useStateFromStores(
         [OnlineMemberCountStore],
-        () => guildId ? OnlineMemberCountStore.getCount(guildId) : null
+        () => guildId ? OnlineMemberCountStore.getCount(guildId) : null,
+        [guildId]
     );
 
     const memberListOnlineCount = useStateFromStores(
@@ -72,9 +76,9 @@ export function MemberCount({ isTooltip, tooltipGuildId }: { isTooltip?: true; t
         () => {
             if (isTooltip || !guildId) return null;
 
-            const { groups } = ChannelMemberStore.getProps(guildId, currentChannel?.id!);
+            const { groups } = ChannelMemberStore.getProps(guildId, channelId);
 
-            if (groups.length >= 1 || groups[0].id !== "unknown") {
+            if (groups.length > 0 && groups[0].id !== "unknown") {
                 return groups.reduce(
                     (total, curr) => total + (curr.id === "offline" ? 0 : curr.count),
                     0
@@ -82,7 +86,8 @@ export function MemberCount({ isTooltip, tooltipGuildId }: { isTooltip?: true; t
             }
 
             return null;
-        }
+        },
+        [isTooltip, guildId, channelId]
     );
 
     const threadListOnlineCount = useStateFromStores(
@@ -90,7 +95,7 @@ export function MemberCount({ isTooltip, tooltipGuildId }: { isTooltip?: true; t
         () => {
             if (isTooltip) return null;
 
-            const threadGroups = ThreadMemberListStore.getMemberListSections(currentChannel?.id!);
+            const threadGroups = ThreadMemberListStore.getMemberListSections(channelId);
 
             if (threadGroups && !isObjectEmpty(threadGroups)) {
                 return Object.values(threadGroups).reduce(
@@ -100,7 +105,8 @@ export function MemberCount({ isTooltip, tooltipGuildId }: { isTooltip?: true; t
             }
 
             return null;
-        }
+        },
+        [isTooltip, channelId]
     );
 
     if (memberListOnlineCount != null) onlineCount = memberListOnlineCount;
@@ -124,7 +130,7 @@ export function MemberCount({ isTooltip, tooltipGuildId }: { isTooltip?: true; t
                 {props => (
                     <div {...props} className={cl("container")}>
                         <CircleIcon className={cl("online-count")} />
-                        <span className={cl("online-count")}>{formattedOnlineCount}</span>
+                        <span className={cl("online")}>{formattedOnlineCount}</span>
                     </div>
                 )}
             </Tooltip>
