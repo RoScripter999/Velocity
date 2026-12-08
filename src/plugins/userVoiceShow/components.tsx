@@ -46,9 +46,17 @@ function VoiceChannelTooltip({ channel, isLocked }: VoiceChannelTooltipProps) {
     );
 
     const Icon = isLocked ? Icons.VoiceLockIcon : Icons.VoiceNormalIcon;
+    const isHidden = channel.guild_id != null && !PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel);
+
+    let heading = "In Voice Chat";
+    if (isHidden) {
+        const typeName = channel.isGuildStageVoice() ? "stage" : "voice";
+        heading = `In a hidden ${typeName} channel`;
+    }
+
     return (
         <>
-            <Text variant="body-sm/semibold">In Voice Chat</Text>
+            <Text variant="body-sm/semibold">{heading}</Text>
             <Text variant="body-sm/semibold">{Parser.parse(`<#${channel.id}>`)}</Text>
             <div className={cl("vc-members")}>
                 <Icon size="sm" />

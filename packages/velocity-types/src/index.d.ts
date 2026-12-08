@@ -1,6 +1,7 @@
 export * from "./common";
 export * from "./components";
 export * from "./components/";
+export * from "./endpoints";
 export * from "./flux";
 export * from "./fluxEvents";
 export * from "./toasts";

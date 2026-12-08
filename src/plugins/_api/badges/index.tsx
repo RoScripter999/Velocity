@@ -1,6 +1,6 @@
 /*
  * Velocity, a modification for Discord's desktop app
- * Copyright (c) 2025 RoScripter999 and contributors
+ * Copyright (c) 2026 RoScripter999 and contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,34 +16,68 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { _getBadges, BadgePosition, BadgeType, type BadgeUserArgs, type ProfileBadge } from "@api/Badges";
+import { _getBadges, BadgePosition, BadgeRarity, type BadgeUserArgs, type DirectoryBadge, type ProfileBadge } from "@api/Badges";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { openContributorModal } from "@components/settings/tabs";
-import { gitRemote } from "@shared/userAgent";
 import { Devs } from "@utils/constants";
 import { copyWithToast } from "@utils/discord";
 import { Logger } from "@utils/Logger";
 import { shouldShowContributorBadge } from "@utils/misc";
 import definePlugin from "@utils/types";
-import type { DiscordBadge } from "@velocity-types";
-import { BadgeRarity } from "@velocity-types/enums";
 import { ContextMenuApi, Icons, Menu, showToast, UserStore } from "@webpack/common";
 
-export const CONTRIBUTOR_BADGE = "https://cdn.discordapp.com/emojis/1487853399901995119.webp?size=240";
+const ContributorBadge: ProfileBadge = {
+    id: "velocity_contributor_badge",
+    description: "Velocity Contributor",
+    infoLabel: "Velocity",
+    rarity: BadgeRarity.MYTHIC,
+    iconSrc: "https://cdn.discordapp.com/emojis/1562267648857997356.webp?size=128",
+    largeIconSrc: "https://cdn.discordapp.com/emojis/1562267648857997356.webp?size=512",
+    position: BadgePosition.START,
+    shouldShow: ({ userId }) => shouldShowContributorBadge(userId),
+    onClick: (_, { userId }) => openContributorModal(UserStore.getUser(userId))
+};
 
-let DonorBadges = {} as Record<string, Array<Record<"tooltip" | "badge", string>>>;
+
+interface DonorBadge {
+    tooltip?: string;
+    badge: string;
+    "2"?: 1;
+}
+
+let DonorBadges = {} as Record<string, Array<DonorBadge>>;
+let DirectoryBadges = {} as Record<string, DirectoryBadge>;
 
 async function loadBadges(noCache = false) {
     const init = {} as RequestInit;
     if (noCache)
         init.cache = "no-cache";
 
-    // TODO: fuckoff vencord and host a real website
-    DonorBadges = await fetch("https://badges.vencord.dev/badges.json", init)
+    DonorBadges = await fetch("https://sid-basidiomycetous-luringly.ngrok-free.app/1/api/get-donors", init)
         .then(r => r.json());
+    DirectoryBadges = {};
 }
 
 let intervalId: any;
+
+function toDirectoryBadge(b: ProfileBadge, userId: string): DirectoryBadge {
+    const id = `vc-${userId}-${b.id}`;
+
+    return DirectoryBadges[id] ??= {
+        badge_id: id,
+        name: b.name ?? b.description ?? "",
+        description: b.detail ?? b.description ?? b.name ?? "",
+        info_label: b.infoLabel ?? "Velocity",
+        rarity: b.rarity ?? BadgeRarity.COMMON,
+        simple_icon_url: b.iconSrc!,
+        complex_icon_static_url: b.largeIconSrc ?? b.iconSrc!,
+        obtained_at: b.obtainedAt,
+        is_earnable: false,
+        owned: true,
+        hidden: false,
+        tiers: []
+    };
+}
 
 function BadgeContextMenu({ badge }: { badge: Omit<ProfileBadge, "id"> & BadgeUserArgs; }) {
     return (
@@ -57,6 +91,8 @@ function BadgeContextMenu({ badge }: { badge: Omit<ProfileBadge, "id"> & BadgeUs
                     id="vc-badge-copy-name"
                     label="Copy Badge Name"
                     action={() => copyWithToast(badge.description!)}
+                    leadingAccessory={{ type: "icon", icon: Icons.CopyIcon }}
+                    icon={Icons.CopyIcon}
                 />
             )}
             {badge.iconSrc && (
@@ -64,6 +100,8 @@ function BadgeContextMenu({ badge }: { badge: Omit<ProfileBadge, "id"> & BadgeUs
                     id="vc-badge-copy-link"
                     label="Copy Badge Image Link"
                     action={() => copyWithToast(badge.iconSrc!)}
+                    leadingAccessory={{ type: "icon", icon: Icons.LinkIcon }}
+                    icon={Icons.LinkIcon}
                 />
             )}
         </Menu.Menu>
@@ -84,17 +122,17 @@ export default definePlugin({
                     replace: "...$1.props,$&"
                 },
                 {
-                    match: /(?<=forceOpen:.{0,40}?ariaHidden:!0,)children:(?=.{0,50}?(\i)\.id)/,
-                    replace: "children:$1.component?$self.renderBadgeComponent({...$1}):"
-                },
-                // Path with 2026-04-badge-discovery ON
-                {
                     match: /(?<=fallbackIconSrc:.{0,50}?)children:(?=.{0,50}?(\i)\.id)/,
                     replace: "children:$1.component?$self.renderBadgeComponent({...$1}):"
                 },
+                // handle onClick and onContextMenu
                 {
                     match: /href:(\i)\.link/,
                     replace: "...$self.getBadgeMouseEventHandlers($1),$&"
+                },
+                {
+                    match: /legacyBadgeId:(\i),userId:(\i),.{0,100}?=\i,\i=\(0,\i\.\i\)\(\1\)/,
+                    replace: "$&??$self.getDirectoryBadgeId($1,$2)"
                 }
             ]
         },
@@ -107,26 +145,21 @@ export default definePlugin({
         },
         {
             find: '"BadgeDirectoryStore"',
-            replacement: [
-                {
-                    match: /(\i)\.get\((\i)\);return null!=\i\?Array\.from\(\i\.badges\.values\(\)\):\[\]/,
-                    replace: "$1.get($2);return Array.from($self.badgeMaps($1.get($2)?.badges,$2).values())"
-                },
-                {
-                    match: /return null!=(\i)\?(\i)\.get\(\1\)\?\.badges\.get\((\i)\):void 0/,
-                    replace: "return null!=$1?$self.badgeMaps($2.get($1)?.badges,$1).get($3):void 0"
-                }
-            ]
+            replacement: {
+                match: /getBadgeById\((\i),(\i)\)\{/,
+                replace: "$&const velocityBadge=$self.getDirectoryBadge($1);if(velocityBadge)return velocityBadge;"
+            }
         },
         {
-            find: '"badge-details"',
+            find: "badge_directory_closed",
             replacement: {
-                match: /fromContent:\s*\w+\.\w+\.QUEST_BADGE\s*\}\s*\)\s*\}\s*,/,
-                replace: "$&...$self.badgeActions(),"
+                match: /(\i\.\i\.getBadges\((\i)\))(?=:\[\],\[\2\]\))/,
+                replace: "[...$1,...$self.getDirectoryBadges($2)]"
             }
         }
     ],
 
+    // for access from the console or other plugins
     get DonorBadges() {
         return DonorBadges;
     },
@@ -138,60 +171,18 @@ export default definePlugin({
         }
     },
 
-    userProfileBadge: [
-        {
-            id: "velocity_developer_badge",
-            description: "Velocity Developer",
-            iconSrc: CONTRIBUTOR_BADGE,
-            position: BadgePosition.START,
-            rarity: BadgeRarity.RARE,
-            type: BadgeType.VELOCITY,
-            meta: {
-                description: "Created or contributed to a plugin",
-                tooltip: "A user who has contributed in Velocity, Even if contributed on core or api plugins.",
-                icon: Icons.StaffBadgeIcon
-            },
-            shouldShow: ({ userId }) => shouldShowContributorBadge(userId),
-            onClick: (_, { userId }) => openContributorModal(UserStore.getUser(userId))
-        },
-        {
-            id: "velocity_core_contributor_badge",
-            description: "Core Contributor",
-            iconSrc: CONTRIBUTOR_BADGE,
-            position: BadgePosition.START,
-            type: BadgeType.VELOCITY,
-            meta: {
-                description: "Contributed to core plugins",
-                tooltip: "A user who has contributed in core plugins of Velocity.",
-                icon: Icons.WrenchIcon
-            },
-            shouldShow: ({ userId }) => shouldShowContributorBadge(userId, "core"),
-            onClick: (_, { userId }) => openContributorModal(UserStore.getUser(userId))
-        },
-        {
-            id: "velocity_api_contributor_badge",
-            description: "API Contributor",
-            iconSrc: CONTRIBUTOR_BADGE,
-            position: BadgePosition.START,
-            type: BadgeType.VELOCITY,
-            meta: {
-                description: "Contributed to api plugins",
-                tooltip: "A user who has contributed in api plugins of Velocity.",
-                icon: Icons.StarIcon
-            },
-            shouldShow: ({ userId }) => shouldShowContributorBadge(userId, "api"),
-            onClick: (_, { userId }) => openContributorModal(UserStore.getUser(userId))
-        }
-    ],
+    userProfileBadge: ContributorBadge,
 
     async start() {
         await loadBadges();
+
         clearInterval(intervalId);
-        intervalId = setInterval(loadBadges, 1000 * 60 * 30);
+        intervalId = setInterval(loadBadges, 1000 * 60 * 30); // 30 minutes
     },
 
     async stop() {
         clearInterval(intervalId);
+        DirectoryBadges = {};
     },
 
     getBadges(profile: { userId: string; guildId: string; }) {
@@ -205,46 +196,38 @@ export default definePlugin({
         }
     },
 
+    getDirectoryBadge(id: string) {
+        return DirectoryBadges[id];
+    },
+
+    getDirectoryBadges(userId: string) {
+        return this.getBadges({ userId, guildId: "" })
+            .filter(b => b.iconSrc)
+            .map(b => toDirectoryBadge(b, userId));
+    },
+
+    getDirectoryBadgeId(badgeId: string, userId?: string) {
+        if (!userId) return;
+
+        const badge = this.getBadges({ userId, guildId: "" })
+            .find(b => b.id === badgeId && b.iconSrc);
+
+        if (badge) return toDirectoryBadge(badge, userId).badge_id;
+    },
+
     renderBadgeComponent: ErrorBoundary.wrap((badge: ProfileBadge & BadgeUserArgs) => {
         const Component = badge.component!;
         return <Component {...badge} />;
     }, { noop: true }),
 
-    badgeMaps(map: Map<string, DiscordBadge>, userId: string) {
-        const badges = new Map(map);
-
-        for (const badge of _getBadges({ userId }).filter(b => b.type && b.type !== BadgeType.DONOR)) {
-            badges.set(badge.id, {
-                badge_id: badge.id,
-                name: badge.description ?? "Velocity Badge",
-                description: badge.meta?.description ?? "",
-                simple_icon_url: badge.iconSrc,
-                owned: true,
-                is_earnable: false,
-                rarity: badge.rarity ?? BadgeRarity.EPIC
-            });
-        }
-        return badges;
-    },
-
-    badgeActions() {
-        return {
-            ...Object.fromEntries(
-                ["velocity_developer_badge", "velocity_core_contributor_badge", "velocity_api_contributor_badge"].map(key => [
-                    key, {
-                        ctaLabel: () => key === "velocity_developer_badge" ? "Velocity Developer" : "Contrbute Velocity",
-                        ctaAction: () => VelocityNative.native.openExternal(`https://github.com/${gitRemote}`)
-                    }
-                ])
-            )
-        };
-    },
 
     getBadgeMouseEventHandlers(badge: ProfileBadge & BadgeUserArgs) {
         const handlers = {} as Record<string, (e: React.MouseEvent) => void>;
-        if (!badge) return handlers;
+
+        if (!badge) return handlers; // sanity check
 
         const { onClick, onContextMenu } = badge;
+
         if (onClick) handlers.onClick = e => onClick(e, badge);
         if (onContextMenu) handlers.onContextMenu = e => onContextMenu(e, badge);
 
@@ -252,20 +235,33 @@ export default definePlugin({
     },
 
     getDonorBadges(userId: string) {
-        return DonorBadges[userId]?.map((badge, idx) => ({
-            id: `vc_donor_badge_${idx}`,
-            iconSrc: badge.badge,
-            description: badge.tooltip,
-            position: BadgePosition.START,
-            type: BadgeType.DONOR,
-            props: {
-                style: {
-                    borderRadius: "50%",
-                    transform: "scale(0.9)"
+        return DonorBadges[userId]?.map((badge, idx) => {
+            let largeIconSrc: string | undefined = undefined;
+            if (badge["2"]) {
+                const url = new URL(badge.badge);
+                url.pathname = url.pathname.replace(/(\.[^/.]+)$/, "@2x$1");
+                largeIconSrc = url.toString();
+            }
+
+            return {
+                id: `velocity_donor_badge_${idx}`,
+                iconSrc: badge.badge,
+                largeIconSrc,
+                description: badge.tooltip,
+                name: badge.tooltip,
+                infoLabel: "Velocity Donor",
+                rarity: BadgeRarity.MYTHIC,
+                position: BadgePosition.START,
+                props: {
+                    style: {
+                        borderRadius: "50%",
+                        transform: "scale(0.9)" // The image is a bit too big compared to default badges
+                    }
+                },
+                onContextMenu(event, badge) {
+                    ContextMenuApi.openContextMenu(event, () => <BadgeContextMenu badge={badge} />);
                 }
-            },
-            onContextMenu: (event, badge) => ContextMenuApi.openContextMenu(event, () => <BadgeContextMenu badge={badge} />),
-            onClick: () => VelocityNative.native.openExternal("https://github.com/sponsors/RoScripter999")
-        } satisfies ProfileBadge));
+            } satisfies ProfileBadge;
+        });
     }
 });

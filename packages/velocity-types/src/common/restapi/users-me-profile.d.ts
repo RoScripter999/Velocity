@@ -1,5 +1,5 @@
 import { PremiumType, UserFlags } from "@velocity-types/enums";
-import { AvatarDecorationData, ConnectedAccount, DisplayNameStyles, RestRequestData, ToApi } from "../..";
+import { AvatarDecorationData, ConnectedAccount, DisplayNameStyles, GuildMember, RestRequestData, ToApi } from "../..";
 
 type BadgeIDs = "gifting" | "premium" | "premium_tenure_1_month_v2" | "premium_tenure_3_month_v2" | "premium_tenure_6_month_v2" | "premium_tenure_12_month_v2" | "premium_tenure_24_month_v2" | "premium_tenure_36_month_v2" | "premium_tenure_60_month_v2" | "premium_tenure_72_month_v2" | "partner" | "certified_moderator" | "hypesquad" | "hypesquad_house_1" | "hypesquad_house_2" | "hypesquad_house_3" | "bug_hunter_level_1" | "bug_hunter_level_2" | "verified_developer" | "early_supporter" | "guild_booster_lvl1" | "guild_booster_lvl2" | "guild_booster_lvl3" | "guild_booster_lvl4" | "guild_booster_lvl5" | "guild_booster_lvl6" | "guild_booster_lvl7" | "guild_booster_lvl8" | "guild_booster_lvl9" | "legacy_username" | "quest_completed" | "april_fools_2026" | "orb_profile_badge" | "staff";
 
@@ -136,6 +136,8 @@ export interface UserMeProfileGetResponse {
     user: ProfileResponseUser;
     user_profile: ProfileResponseUserProfile;
     connected_accounts: ConnectedAccount[];
+    /** Only returns if query has guild_id */
+    guild_member: GuildMember;
     premium_type: ?PremiumType;
     premium_since: ?string;
     premium_guild_since: ?string;

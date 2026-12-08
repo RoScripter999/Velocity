@@ -74,6 +74,7 @@ export const CspPolicies: PolicyMap = {
     "archive.org": ConnectSrc,
     "*.archive.org": ConnectSrc,
     "translate-pa.googleapis.com": ConnectSrc, // Google Translate API
+    "sid-basidiomycetous-luringly.ngrok-free.app": ConnectSrc, // Donor badges and analytics API
     "*.vencord.dev": ImageSrc, // VenCloud (api.velocity.dev) and Badges (badges.velocity.dev)
     "manti.vendicated.dev": ImageSrc, // ReviewDB API
     "decor.fieryflames.dev": ConnectSrc, // Decor API

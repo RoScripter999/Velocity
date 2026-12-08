@@ -1,6 +1,6 @@
 /*
  * Velocity, a modification for Discord's desktop app
- * Copyright (c) 2025 RoScripter999 and contributors
+ * Copyright (c) 2026 RoScripter999 and contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,8 +19,7 @@
 import Badge from "@api/Badges/Badge";
 import ErrorBoundary from "@components/ErrorBoundary";
 import BadgeAPIPlugin from "@plugins/_api/badges";
-import type { BadgeRarity } from "@velocity-types/enums";
-import type { ComponentType, HTMLProps, JSX, MouseEvent } from "react";
+import type { ComponentType, HTMLProps } from "react";
 
 export { Badge };
 
@@ -29,19 +28,17 @@ export const enum BadgePosition {
     END
 }
 
-export const enum BadgeType {
-    VELOCITY = "Velocity",
-    DONOR = "Donor"
-}
-
-export interface BadgeMeta {
-    description?: string;
-    tooltip?: string;
-    icon?: JSX.ElementType;
+export enum BadgeRarity {
+    COMMON = 1, // label hidden
+    RARE = 2,
+    EPIC = 3,
+    MYTHIC = 5
 }
 
 export interface ProfileBadge {
-    /** Badge id required by discord */
+    /**
+     * Badge id, unused by vencord, required by discord
+     */
     id: string,
     /** The tooltip to show on hover. Required for image badges */
     description?: string;
@@ -50,14 +47,8 @@ export interface ProfileBadge {
     /** The custom image to use */
     iconSrc?: string;
     link?: string;
-    /** Badge type for categorization in the badges modal. Putting this in your plugin wont do anything. */
-    type?: BadgeType;
-    /** Badge rarity for Discord's badges modal */
-    rarity?: BadgeRarity;
-    /** Metadata for the badge modal display */
-    meta?: BadgeMeta;
     /** Action to perform when you click the badge */
-    onClick?(event: MouseEvent, props: ProfileBadge & BadgeUserArgs): void;
+    onClick?(event: React.MouseEvent, props: ProfileBadge & BadgeUserArgs): void;
     /** Action to perform when you right click the badge */
     onContextMenu?(event: React.MouseEvent, props: ProfileBadge & BadgeUserArgs): void;
     /** Should the user display this badge? */
@@ -68,11 +59,39 @@ export interface ProfileBadge {
     position?: BadgePosition;
     /** The badge name to display, Discord uses this. Required for component badges */
     key?: string;
+    /** Badge title in the directory modal */
+    name?: string;
+    /** Text in the directory modal's description card */
+    detail?: string;
+    /** Text next to "unlocked" in the directory modal header */
+    infoLabel?: string;
+    /** Higher resolution image for the directory modal */
+    largeIconSrc?: string;
+    /** ISO date shown as "Unlocked <date>" */
+    obtainedAt?: string;
+    /** Rarity label in the directory modal */
+    rarity?: BadgeRarity;
+
     /**
-     * Allows dynamically returning multiple badges
+     * Allows dynamically returning multiple badges.
      * Must not call hooks
      */
     getBadges?(userInfo: BadgeUserArgs): ProfileBadge[];
+}
+
+export interface DirectoryBadge {
+    badge_id: string;
+    name: string;
+    description: string;
+    info_label: string;
+    rarity: BadgeRarity;
+    simple_icon_url: string;
+    complex_icon_static_url: string;
+    obtained_at?: string;
+    is_earnable: false;
+    owned: true;
+    hidden: false;
+    tiers: [];
 }
 
 const Badges = new Set<ProfileBadge>();
@@ -106,10 +125,10 @@ export function _getBadges(args: BadgeUserArgs) {
         }
 
         const b = badge.getBadges
-            ? badge.getBadges(args).map(b => ({
+            ? badge.getBadges(args).map(badge => ({
                 ...args,
-                ...b,
-                component: b.component && ErrorBoundary.wrap(b.component, { noop: true })
+                ...badge,
+                component: badge.component && ErrorBoundary.wrap(badge.component, { noop: true })
             }))
             : [{ ...args, ...badge }];
 
@@ -135,4 +154,5 @@ export function _getBadges(args: BadgeUserArgs) {
 
 export interface BadgeUserArgs {
     userId: string;
+    guildId: string;
 }

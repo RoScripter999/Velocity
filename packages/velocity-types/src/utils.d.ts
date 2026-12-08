@@ -1,4 +1,4 @@
-import type { ButtonVariant, Channel, Guild, GuildMember, Message, MessageAttachment, Poll, User, PostPayloads, GetPayloads, UserSettingsKeys } from ".";
+import type { ButtonVariant, Channel, Guild, GuildMember, Message, MessageAttachment, Poll, User, PostPayloads, GetPayloads, UserSettingsKeys, Endpoints } from ".";
 import type { ReactNode } from "react";
 import type { CamelCasedProperties, LiteralUnion, SnakeCasedProperties } from "type-fest";
 
@@ -98,7 +98,7 @@ export interface RestRequestData<TUrl extends string = string> {
 }
 
 // TODO Make this better somehow
-type RestRequestDataType<TUrl extends string> = TUrl extends PostPayloads["url"] ? Extract<PostPayloads, { url: TUrl; }> : RestRequestData<TUrl> & { body?: unknown; };
+type RestRequestDataType<TUrl extends string> = TUrl extends PostPayloads["url"] ? Extract<PostPayloads, { url: TUrl; }> : TUrl | (RestRequestData<TUrl> & { body?: unknown; });
 
 type ResponseData<TBody = any> = {
     headers: any;
@@ -109,9 +109,14 @@ type ResponseData<TBody = any> = {
         { ok: true; body: TBody; } |
         { ok: false; body: { code: number; message: string; } & Record<string, any>; });
 
+type RestAPIGetPayload<TUrl extends string> =
+    string extends TUrl ? any :
+    string extends keyof GetPayloads<TUrl> ? any :
+    GetPayloads<TUrl>;
+
 export type RestAPI = Record<'post' | 'patch' | 'put' | 'del', <TUrl extends PostPayloads["url"] | (string & {}) >(data: RestRequestDataType<TUrl>) => Promise<ResponseData>> & {
     // guh
-    get: <TUrl extends string, TBody = string extends TUrl ? any : GetPayloads<TUrl>>(data: RestRequestData<TUrl>) => Promise<ResponseData<TBody>>;
+    get: <TUrl extends string, TBody = RestAPIGetPayload<TUrl>>(data: RestRequestData<TUrl> | TUrl) => Promise<ResponseData<TBody>>;
 };
 
 export type Permissions = "CREATE_INSTANT_INVITE"
@@ -243,7 +248,7 @@ export interface IconUtils {
 }
 
 export interface Constants {
-    Endpoints: Record<string, any>;
+    Endpoints: Endpoints;
     FriendsSections: Record<string, string>;
     UserFlags: Record<string, number>;
 }
@@ -477,3 +482,33 @@ export interface OpenUserProfileModalOptions {
 }
 
 export type OpenUserProfileModal = (opts: OpenUserProfileModalOptions) => Promise<void>;
+
+export type NoticeColorKey = "DEFAULT" | "NEUTRAL" | "BRAND" | "WARNING" | "DANGER" | "INFO" | "STREAMER_MODE" | "CUSTOM" | "SPOTIFY" | "PREMIUM_TIER_0" | "PREMIUM_TIER_1" | "PREMIUM_TIER_2";
+export type NoticeColors = Record<NoticeColorKey, string>;
+
+export interface Notice {
+    id: string;
+    /** @ignore This is always "VelocityNotice" */
+    type: string;
+    message: ReactNode;
+    /** import NoticeColors from the Notices API */
+    color?: string;
+    /** Text to display on the notice button. Defaults to "Dismiss" */
+    buttonText?: ReactNode;
+    /**
+     * Callback for when the button is clicked. Not called when the notice is dismissed via the close button.
+     *
+     * Defaults to dismissing the notice
+     */
+    callback?(event: MouseEvent<HTMLButtonElement>): void;
+}
+
+export type NoticeOptions = Omit<Notice, "id" | "type" | "callback"> & {
+    id?: string;
+    /**
+     * Callback for when the button is clicked. Not called when the notice is dismissed via the close button.
+     *
+     * Defaults to dismissing the notice
+     */
+    callback?(data: { event: MouseEvent<HTMLButtonElement>; dismiss(): Promise<void>; }): void;
+};

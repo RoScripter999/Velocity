@@ -17,7 +17,7 @@
 */
 
 import * as DataStore from "@api/DataStore";
-import { popNotice, showNotice } from "@api/Notices";
+import { NoticeColors, showNotice } from "@api/Notices";
 import { showNotification } from "@api/Notifications";
 import { getUniqueUsername, openUserProfile } from "@utils/discord";
 import { ChannelType, RelationshipType } from "@velocity-types/enums";
@@ -100,9 +100,13 @@ export async function syncAndRunChecks() {
         }
     }
 }
+
 export function notify(text: string, icon?: string, onClick?: () => void) {
     if (settings.store.notices)
-        showNotice(text, "OK", () => popNotice());
+        showNotice({
+            message: text,
+            color: NoticeColors.WARNING
+        });
 
     showNotification({
         title: "Relationship Notifier",
@@ -125,8 +129,7 @@ export async function syncGuilds() {
     guilds.clear();
 
     const me = UserStore.getCurrentUser().id;
-    for (const [id, guild] of Object.entries(GuildStore.getGuilds() as Record<string, any>)) {
-        const { name, icon } = guild;
+    for (const [id, { name, icon }] of Object.entries(GuildStore.getGuilds())) {
         if (GuildMemberStore.isMember(id, me))
             guilds.set(id, {
                 id,
