@@ -1,5 +1,5 @@
 import type { ButtonsProps, ButtonVariant } from "./Buttons";
-import type { ComponentType, Context, PropsWithChildren, ReactNode, Ref, RefObject } from "react";
+import type { AriaRole, ComponentType, Context, PropsWithChildren, ReactNode, Ref, RefObject } from "react";
 
 type RenderFunction = (props: ModalProps) => ReactNode | Promise<ReactNode>;
 
@@ -100,6 +100,7 @@ export interface ModalProps extends PropsWithChildren<ModalPropsRender> {
     /** Shows a Notice (card) between (sub-)title and content (children) */
     notice?: {
         message: string;
+        role?: AriaRole;
         type: "critical" | "warning" | "info" | "success";
     };
 }

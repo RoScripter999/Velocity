@@ -21,14 +21,12 @@ import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import NoBlockedMessagesPlugin from "@plugins/noBlockedMessages";
 import { Devs } from "@utils/constants";
-import { Logger } from "@utils/Logger";
 import { sleep } from "@utils/misc";
 import { Queue } from "@utils/Queue";
 import { useForceUpdater } from "@utils/react";
-import definePlugin, { OptionType } from "@utils/types";
+import definePlugin, { makeRange, OptionType } from "@utils/types";
 import type { CustomEmoji, Message, ReactionEmoji, User } from "@velocity-types";
-import { ChannelStore, Constants, FluxDispatcher, RestAPI, useEffect, useLayoutEffect, UserStore, UserSummaryItem } from "@webpack/common";
-import type { UIEvent } from "react";
+import { ChannelStore, Constants, FluxDispatcher, PermissionsBits, PermissionStore, RestAPI, useEffect, useLayoutEffect, UserStore, UserSummaryItem } from "@webpack/common";
 
 interface ReactionCacheEntry {
     fetched: boolean;
@@ -45,18 +43,17 @@ let Scroll: any = null;
 const queue = new Queue();
 let reactions: Record<string, ReactionCacheEntry> = {};
 
-async function fetchReactions(msg: Message, emoji: ReactionEmoji, type: number) {
+function fetchReactions(msg: Message, emoji: ReactionEmoji, type: number) {
     const key = emoji.name + (emoji.id ? `:${emoji.id}` : "");
-    try {
-        try {
-            const res = await RestAPI.get({
-                url: Constants.Endpoints.REACTIONS(msg.channel_id, msg.id, key),
-                query: {
-                    limit: 100,
-                    type
-                },
-                oldFormErrors: true
-            });
+    return RestAPI.get({
+        url: Constants.Endpoints.REACTIONS(msg.channel_id, msg.id, key),
+        query: {
+            limit: 100,
+            type
+        },
+        oldFormErrors: true
+    })
+        .then(res => {
             for (const user of res.body) {
                 FluxDispatcher.dispatch({
                     type: "USER_UPDATE",
@@ -72,12 +69,9 @@ async function fetchReactions(msg: Message, emoji: ReactionEmoji, type: number) 
                 emoji,
                 reactionType: type
             });
-        } catch (err) {
-            return new Logger("WhoReacted#fetchReactions").error(err);
-        }
-    } finally {
-        return await sleep(250);
-    }
+        })
+        .catch(console.error)
+        .finally(() => sleep(250));
 }
 
 function getReactionsWithQueue(msg: Message, e: ReactionEmoji, type: number) {
@@ -91,7 +85,14 @@ function getReactionsWithQueue(msg: Message, e: ReactionEmoji, type: number) {
     return cache.users;
 }
 
-function handleClickAvatar(event: UIEvent<HTMLElement, Event>) {
+function isChannelReadOnly(channelId: string): boolean {
+    const channel = ChannelStore.getChannel(channelId);
+    if (channel == null || channel.isPrivate()) return false;
+
+    return !PermissionStore.can(PermissionsBits.SEND_MESSAGES, channel);
+}
+
+function handleClickAvatar(event: React.UIEvent<HTMLElement, Event>) {
     event.stopPropagation();
 }
 
@@ -109,7 +110,7 @@ function ReactionUsers({ message, users }: { message: Message, users: User[]; })
             <div
                 onClick={handleClickAvatar}
                 onKeyDown={handleClickAvatar}
-                style={settings.store.avatarClick ? {} : { pointerEvents: "none" }}
+                style={!settings.store.clickableAvatars ? { pointerEvents: "none" } : {}}
             >
                 <UserSummaryItem
                     users={users}
@@ -125,11 +126,27 @@ function ReactionUsers({ message, users }: { message: Message, users: User[]; })
 }
 
 const settings = definePluginSettings({
-    avatarClick: {
-        description: "Toggle clicking avatars in reactions",
+    clickableAvatars: {
+        description: "While this is enabled, clicking a reacting user's avatar will open their profile instead of adding the reaction",
         type: OptionType.BOOLEAN,
-        default: false,
+        default: true,
         restartNeeded: true
+    },
+    reactionLimit: {
+        description: "Only show for messages with at most this many reactions",
+        type: OptionType.SLIDER,
+        markers: makeRange(1, 10),
+        default: 8
+    },
+    reactorLimit: {
+        description: "Only show for reactions with at most this many users who reacted (0 to always show)",
+        type: OptionType.NUMBER,
+        default: 0
+    },
+    disableReadOnlyChannels: {
+        description: "Disable showing for messages sent in channels that you cannot send messages, such as announcement channels",
+        type: OptionType.BOOLEAN,
+        default: false
     }
 });
 
@@ -138,7 +155,6 @@ export default definePlugin({
     description: "Renders the avatars of users who reacted to a message",
     tags: ["Reactions", "Chat", "Appearance"],
     authors: [Devs.Ven, Devs.KannaDev, Devs.newwares],
-
     settings,
     patches: [
         {
@@ -178,17 +194,22 @@ export default definePlugin({
             return () => FluxDispatcher.unsubscribe("MESSAGE_REACTION_ADD_USERS", cb);
         }, [message.id, forceUpdate]);
 
-        if (message.reactions.length > 10) return null;
+        const { reactionLimit, reactorLimit, disableReadOnlyChannels } = settings.use(["reactionLimit", "reactorLimit", "disableReadOnlyChannels"]);
+
+        if (disableReadOnlyChannels && isChannelReadOnly(message.channel_id)) return null;
+        if (message.reactions.length > reactionLimit) return null;
 
         const reactionMap = getReactionsWithQueue(message, emoji, type);
         let users = Array.from(reactionMap, ([id]) => UserStore.getUser(id)).filter(Boolean);
 
-        if (isPluginEnabled(NoBlockedMessagesPlugin.name))
+        if (isPluginEnabled(NoBlockedMessagesPlugin.name)) {
             users = users.filter(user => !NoBlockedMessagesPlugin.shouldIgnoreUser(user.id));
+        }
 
-        return users.length === 0
-            ? null
-            : <ReactionUsers message={message} users={users} />;
+        if (users.length === 0) return null;
+        if (reactorLimit !== 0 && users.length > reactorLimit) return null;
+
+        return <ReactionUsers message={message} users={users} />;
     }, { noop: true }),
 
     setScrollObj(scroll: any) {
