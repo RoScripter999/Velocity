@@ -24,12 +24,31 @@ import { classNameFactory } from "@utils/css";
 import { getIntlMessage } from "@utils/discord";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
-import { findCssClassesLazy } from "@webpack";
+import { DefaultExtractAndLoadChunksRegex, extractAndLoadChunksLazy, findCssClassesLazy } from "@webpack";
 import { ComponentDispatch, FocusLock, Icons, Menu, useEffect, useRef } from "@webpack/common";
 import type { ComponentType, HTMLAttributes, ReactElement, ReactNode } from "react";
 
 const cl = classNameFactory("");
 const Classes = findCssClassesLazy("animating", "baseLayer", "bg", "layer", "layers");
+
+const logger = new Logger("BetterSettings");
+
+function createSettingsLayerLoader(name: string) {
+    const marker = `name:"${name}"`;
+    return extractAndLoadChunksLazy(
+        [marker],
+        new RegExp(String.raw`createPromise:\(\)=>${DefaultExtractAndLoadChunksRegex.source},webpackId:[^,]+,${marker}`)
+    );
+}
+
+const loadChannelSettingsLayer = createSettingsLayerLoader("ChannelSettings");
+const loadGuildSettingsLayer = createSettingsLayerLoader("GuildSettings");
+const loadGuildSettings = extractAndLoadChunksLazy(['type:"GUILD_SETTINGS_INIT"']);
+
+const loadSettingsContextMenu = extractAndLoadChunksLazy(
+    ["handleOpenSettingsContextMenu="],
+    new RegExp(`handleOpenSettingsContextMenu=.{0,200}?await ${DefaultExtractAndLoadChunksRegex.source}`)
+);
 
 const settings = definePluginSettings({
     disableFade: {
@@ -107,18 +126,11 @@ export default definePlugin({
     patches: [
         {
             find: "this.renderArtisanalHack()",
-            replacement: [
-                {
-                    match: /class (\i)( extends \i\.PureComponent.+?jsx\)\(\1,\{mode:)/,
-                    replace: "var $1=$self.Layer;class VelocityPatchedOldFadeLayer$2",
-                    predicate: () => settings.store.disableFade
-                },
-                { // Lazy-load contents
-                    match: /createPromise:\(\)=>([^:}]*?),webpackId:"?\d+"?,name:(?!="CollectiblesShop")"[^"]+"/g,
-                    replace: "$&,_:$1",
-                    predicate: () => settings.store.eagerLoad
-                }
-            ]
+            replacement: {
+                match: /class (\i)( extends \i\.PureComponent.+?jsx\)\(\1,\{mode:)/,
+                replace: "var $1=$self.Layer;class VencordPatchedOldFadeLayer$2"
+            },
+            predicate: () => settings.store.disableFade
         },
         { // For some reason standardSidebarView also has a small fade-in
             find: 'minimal:"contentColumnMinimal"',
@@ -163,14 +175,6 @@ export default definePlugin({
             ],
             predicate: () => settings.store.disableFade
         },
-        { // Load menu TOC eagerly
-            find: "handleOpenSettingsContextMenu=",
-            replacement: {
-                match: /(?=handleOpenSettingsContextMenu=.{0,100}?null!=\i&&.{0,100}?(await [^};]*?\)\)))/,
-                replace: "_velocityBetterSettingsEagerLoad=(async ()=>$1)();"
-            },
-            predicate: () => settings.store.eagerLoad
-        },
         { // Settings cog context menu
             find: "#{intl::USER_SETTINGS_ACTIONS_MENU_LABEL}",
             predicate: () => settings.store.organizeMenu,
@@ -191,6 +195,18 @@ export default definePlugin({
         }
     ],
 
+    start() {
+        if (!settings.store.eagerLoad) return;
+
+        Promise.all([
+            loadUserSettingsModal(),
+            loadSettingsContextMenu(),
+            loadChannelSettingsLayer(),
+            loadGuildSettingsLayer(),
+            loadGuildSettings()
+        ]).catch(error => logger.error("Failed to preload settings", error));
+    },
+
     // This is the very outer layer of the entire ui, so we can't wrap this in an ErrorBoundary
     // without possibly also catching unrelated errors of children.
     //
@@ -199,7 +215,7 @@ export default definePlugin({
         try {
             [FocusLock.$$velocityGetWrappedComponent(), ComponentDispatch, Classes.layer].forEach(e => e.test);
         } catch {
-            new Logger("BetterSettings").error("Failed to find some components");
+            logger.error("Failed to find some components");
             return props.children;
         }
 

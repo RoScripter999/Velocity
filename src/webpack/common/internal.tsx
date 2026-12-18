@@ -1,6 +1,6 @@
 /*
  * Velocity, a modification for Discord's desktop app
- * Copyright (c) 2025 RoScripter999 and contributors
+ * Copyright (c) 2026 RoScripter999 and contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -19,7 +19,7 @@
 import { reportAnalyticsError } from "@api/Analytics";
 import { Logger } from "@utils/Logger";
 import { LazyComponent, type LazyComponentWrapper } from "@utils/react";
-import { type FilterFn, filters, lazyWebpackSearchHistory, waitFor } from "@webpack";
+import { cache, type FilterFn, filters, lazyWebpackSearchHistory, moduleListeners, waitFor } from "@webpack";
 import type { ComponentType } from "react";
 
 const logger = new Logger("Webpack");
@@ -48,8 +48,47 @@ export function waitForComponent<T extends ComponentType<any> = ComponentType<an
     return lazyComponent;
 }
 
+const pendingStores = new Map<string, (store: any) => void>();
+
+function resolveStore(value: any) {
+    try {
+        const name = value?.constructor?.displayName;
+        const callback = pendingStores.get(name);
+        if (callback) {
+            pendingStores.delete(name);
+            callback(value);
+        }
+    } catch (err) {
+        logger.error("Error while resolving a Flux store", err);
+    }
+}
+
+function resolveModuleStores(exports: any) {
+    resolveStore(exports);
+    if (typeof exports === "object") {
+        for (const key in exports) {
+            try {
+                resolveStore(exports[key]);
+            } catch {
+                // Circular imports can cause uninitialized getters
+                continue;
+            }
+        }
+    }
+
+    if (!pendingStores.size) {
+        moduleListeners.delete(resolveModuleStores);
+    }
+}
+
 export function waitForStore(name: string, cb: (v: any) => void) {
     if (IS_REPORTER) lazyWebpackSearchHistory.push(["waitForStore", [name]]);
 
-    waitFor(filters.byStoreName(name), cb, { isIndirect: true });
+    if (cache || IS_ANTI_CRASH_TEST || pendingStores.has(name)) {
+        waitFor(filters.byStoreName(name), cb, { isIndirect: true });
+        return;
+    }
+
+    pendingStores.set(name, cb);
+    moduleListeners.add(resolveModuleStores);
 }

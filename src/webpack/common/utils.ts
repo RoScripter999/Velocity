@@ -20,7 +20,7 @@ import { Logger } from "@utils/Logger";
 import type { ConstEnumToRuntimeEnum } from "@utils/types";
 import type * as t from "@velocity-types";
 import type * as enums from "@velocity-types/enums";
-import { _resolveReady, filters, findByCode, findByCodeLazy, findByPropsLazy, findLazy, mapMangledModuleLazy, proxyLazyWebpack, waitFor } from "@webpack";
+import { _resolveReady, extractAndLoadChunksLazy, filters, findByCode, findByCodeLazy, findByPropsLazy, findLazy, mapMangledModuleLazy, proxyLazyWebpack, waitFor } from "@webpack";
 import type * as TSPattern from "ts-pattern";
 
 export let FluxDispatcher: t.FluxDispatcher;
@@ -60,6 +60,8 @@ export const i18n = mapMangledModuleLazy(['defaultLocale:"en-US"', /initialLocal
     intl: m => m != null && Object.getPrototypeOf(m)?.withFormatters != null,
     getAvailableLocales: filters.byCode("localizedName:")
 }, true);
+
+export const loadUserSettingsModal = extractAndLoadChunksLazy(['type:"USER_SETTINGS_MODAL_OPEN"']);
 
 export let SnowflakeUtils: t.SnowflakeUtils;
 waitFor(["fromTimestamp", "extractTimestamp"], m => SnowflakeUtils = m);
@@ -121,7 +123,7 @@ export const NavigationRouter: t.NavigationRouter = mapMangledModuleLazy("transi
     forward: filters.byCode("goForward()")
 });
 export const ChannelRouter: t.ChannelRouter = mapMangledModuleLazy('"Thread must have a parent ID."', {
-    transitionToChannel: filters.byCode(".openTextInVoiceIfVoiceChannel"),
+    transitionToChannel: filters.byCode(/\.openTextInVoiceIfVoiceChannel|"transitionToChannelFromDirectNavigation"/),
     transitionToThread: filters.byCode('"Thread must have a parent ID."')
 });
 

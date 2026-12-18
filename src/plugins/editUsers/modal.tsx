@@ -21,7 +21,6 @@ import { ErrorBoundary, Flex, Switch } from "@components/index";
 import { classNameFactory } from "@utils/css";
 import { saveFile } from "@utils/web";
 import type { ModalPropsRender, User } from "@velocity-types";
-import { extractAndLoadChunksLazy } from "@webpack";
 import { Buttons, ColorPicker, DisplayProfileUtils, Forms, IconUtils, Modal, NavigationRouter, openModalLazy, Select, showToast, TabBar, Text, TextInput, useEffect, useLayoutEffect, useRef, useState } from "@webpack/common";
 
 import { CosmeticsEditor } from "./cosmetics";
@@ -29,7 +28,6 @@ import { emptyOverride, getUserOverride, hasFlag, logger, OverrideFlags, saveUse
 import { exportImages, getImages, type ImageChanges, type ImageKind, imageTypes, importImages, saveImageChanges, type UserImages, validateImage } from "./images";
 
 const cl = classNameFactory("vc-editUsers-");
-const requireColorPicker = extractAndLoadChunksLazy(['type:"USER_SETTINGS_MODAL_OPEN"']);
 
 const tabs = [
     { id: "name", label: "Display Name" },
@@ -485,7 +483,7 @@ const SafeEditModal = ErrorBoundary.wrap(EditModal, { noop: false });
 export function openUserEditModal(user: User) {
     try {
         openModalLazy(async () => {
-            await requireColorPicker().catch(error => logger.error("Could not load colour picker", error));
+            await loadUserSettingsModal().catch(error => logger.error("Could not load colour picker", error));
             return modalProps => <SafeEditModal user={user} modalProps={modalProps} />;
         });
     } catch (error) {

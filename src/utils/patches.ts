@@ -19,6 +19,13 @@
 import { runtimeHashMessageKey } from "./intlHash";
 import type { Patch, PatchReplacement, ReplaceFn } from "./types";
 
+/** Wraps a Webpack factory as an expression, including factories defined as object methods. */
+export function wrapFactorySource(source: string) {
+    const isArrowFunction = source.startsWith("(");
+    const functionKeyword = isArrowFunction ? "" : "function";
+    return "0," + functionKeyword + source.slice(source.indexOf("("));
+}
+
 export function canonicalizeMatch<T extends RegExp | string>(match: T): T {
     let partialCanon = typeof match === "string" ? match : match.source;
     partialCanon = partialCanon.replaceAll(/#{intl::([\w$+/]*)(?:::(\w+))?}/g, (_, key, modifier) => {
@@ -83,11 +90,6 @@ export function canonicalizeReplacement(replacement: Pick<PatchReplacement, "mat
 
 export function canonicalizeFind(patch: Patch) {
     const descriptors = Object.getOwnPropertyDescriptors(patch);
-    descriptors.find = canonicalizeDescriptor(descriptors.find, find => {
-        if (Array.isArray(find)) {
-            return find.map(f => canonicalizeMatch(f)) as typeof find;
-        }
-        return canonicalizeMatch(find);
-    });
+    descriptors.find = canonicalizeDescriptor(descriptors.find, canonicalizeMatch);
     Object.defineProperties(patch, descriptors);
 }
